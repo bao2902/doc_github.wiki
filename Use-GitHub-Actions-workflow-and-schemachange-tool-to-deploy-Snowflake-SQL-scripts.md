@@ -57,7 +57,6 @@ Instead of running SQL scripts manually in Snowflake, you store your SQL scripts
 
 ```text
 GitHub/
-
 ├── .config/
 │   └── schemachange-config.yml            # Defines schemachange tool settings, history table tracking, and variables.
 ├── .github/
