@@ -53,6 +53,36 @@ Instead of running SQL scripts manually in Snowflake, you store your SQL scripts
 
 # Temp
 
+## File Structure
+
+```text
+GitHub/
+
+├── .config/
+
+│   └── schemachange-config.yml            # Defines schemachange tool settings, history table tracking, and variables.
+
+├── .github/
+
+│   └── workflows/
+
+│       └── snowflake-deploy.yml           # GitHub Actions workflow that automates Snowflake deployment.
+
+└── migrations/
+
+    └── snowflake/
+
+        ├── A__TF_SP_PROCESS_MONTHLY_INVOICES.SQL  # Always-run script; executes on every single deployment run.
+
+        ├── R__SP_PROCESS_MONTHLY_INVOICES.sql     # Repeatable script; re-runs whenever its contents/checksum change.
+
+        ├── V1.0.0__INVOICE_TABLES.sql             # Versioned script (v1.0.0); creates initial invoice tables once.
+
+        ├── V1.1.0__GLUE_DAL_TABLES.sql            # Versioned script (v1.1.0); creates AWS Glue DAL tables once.
+
+        └── V1.2.0__GLUE_ETL_METRICS.sql           # Versioned script (v1.2.0); creates Glue ETL metrics tables once.
+```
+
 ## .config\schemachange-config.yml
 
 ```yml
