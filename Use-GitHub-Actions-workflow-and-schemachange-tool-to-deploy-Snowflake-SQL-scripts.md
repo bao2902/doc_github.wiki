@@ -51,7 +51,7 @@ Instead of running SQL scripts manually in Snowflake, you store your SQL scripts
 * **CI/CD Native:** Written in Python, making it easy to install (`pip install schemachange`) and integrate into automated pipeline runners like GitHub Actions, GitLab CI, Azure DevOps, or Jenkins.
 * **Snowflake Query Tagging:** Automatically attaches custom `QUERY_TAG` session parameters so database administrators can track all deployment activity inside Snowflake's query history logs.
 
-# Temp
+# Use GitHub Actions workflow and schemachange tool to deploy Snowflake SQL scripts
 
 ## File Structure
 
@@ -83,7 +83,9 @@ GitHub/
         └── V1.2.0__GLUE_ETL_METRICS.sql           # Versioned script (v1.2.0); creates Glue ETL metrics tables once.
 ```
 
-## .config\schemachange-config.yml
+## Define schemachange tool configuration
+
+.config\schemachange-config.yml
 
 ```yml
 config-version: 1
@@ -112,7 +114,9 @@ Applies a Snowflake `QUERY_TAG` session parameter to every SQL query executed by
 Defines Jinja2 variables that can be used inside your SQL migration scripts (e.g., `USE DATABASE {{ vars.SRC_DATABASE }};`).
 * `env_var('SNOWFLAKE_DATABASE')` dynamically extracts the environment variable `SNOWFLAKE_DATABASE` set during execution (such as in your GitHub Actions workflow) and maps it to `SRC_DATABASE`.
 
-## .github\workflows\snowflake-deploy.yml
+## Create GitHub Actions workflow
+
+.github\workflows\snowflake-deploy.yml
 
 ```yml
 # This is a basic workflow to help you get started with Actions
