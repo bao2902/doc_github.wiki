@@ -1,3 +1,6 @@
+# Architecture
+
+<img alt="image" src="https://github.com/user-attachments/assets/55b0e5a1-e253-4559-81d9-2a7e6dd2b81e" />
 
 # Concepts
 
@@ -208,7 +211,6 @@ schemachange deploy --config-folder .config \
 * **`--config-folder .config`:** Points `schemachange` to read additional settings from your `.config/schemachange-config.yml`.
 * **`-f $GITHUB_WORKSPACE/...`:** Tells `schemachange` where to find your SQL migration scripts (`V1.1.1__...sql`).
 * **`-c ${SNOWFLAKE_DATABASE}...`:** Specifies the exact table (`SCHEMACHANGE_HISTORY` inside schema `SRC_NHE_INSIGHTS`) used to track which SQL scripts have already been applied to prevent duplicate executions.
-
 
 
 
