@@ -1,4 +1,57 @@
 
+# Concepts
+
+## schemachange
+
+**schemachange** is an open-source, lightweight database change management tool designed specifically for **Snowflake**. Inspired by traditional migration tools like Flyway and Liquibase, it allows teams to manage their Snowflake database objects (tables, views, stored procedures, roles, permissions) using **Database-as-Code** principles.
+
+Instead of running SQL scripts manually in Snowflake, you store your SQL scripts in a version control system (like Git) and let `schemachange` apply them automatically across your environments (Dev, Test, Prod) through CI/CD pipelines.
+
+---
+
+### How It Works
+
+`schemachange` tracks state by maintaining a metadata table inside your Snowflake database called `SCHEMACHANGE_HISTORY`.
+
+1. **Script Discovery:** `schemachange` scans a specified folder for SQL migration scripts.
+2. **History Check:** It queries `SCHEMACHANGE_HISTORY` to see which scripts have already been executed based on their filenames and calculated MD5 checksums.
+3. **Execution:** It runs any new or modified scripts sequentially against Snowflake.
+4. **Recording:** Once a script finishes executing successfully, `schemachange` records the script name, execution date, and checksum in `SCHEMACHANGE_HISTORY`.
+
+---
+
+### The 3 Types of Migration Scripts
+
+`schemachange` relies on strict naming conventions to determine how and when to execute your SQL files:
+
+**1. Versioned Scripts (Stateful Changes)**
+
+* **Naming:** Starts with `V` followed by a version number, two underscores, and a description.
+* **Example:** `V1.1.0__create_customer_table.sql`
+* **Behavior:** Executed **exactly once** in strict numerical sequence (`V1.1.0` before `V1.2.0`). Use these for table DDL, schema additions, or data migrations where repeating the execution would cause errors or data corruption.
+
+**2. Repeatable Scripts (Stateless / Idempotent Objects)**
+
+* **Naming:** Starts with `R` followed by two underscores and a description.
+* **Example:** `R__create_sales_summary_view.sql` or `R__sp_calculate_tax.sql`
+* **Behavior:** Re-executed **every time their file content or checksum changes**. Use these for reusable code objects like views, functions, stored procedures, and dynamic tables that use `CREATE OR REPLACE` syntax.
+
+**3. Always-Run Scripts**
+
+* **Naming:** Starts with `A` followed by two underscores and a description.
+* **Example:** `A__grant_read_permissions.sql`
+* **Behavior:** Executed **on every single deployment run**, regardless of whether the file has changed. Use these for environment post-checks or global permission enforcement.
+
+---
+
+### Key Features
+
+* **Jinja2 Templating & Environment Variables:** Allows you to parameterize your SQL scripts. For instance, you can reference `{{ vars.SRC_DATABASE }}` inside your SQL and pass different database names per environment (e.g., `DEV_DB`, `PROD_DB`) without altering the SQL script.
+* **Declarative Configuration:** Uses a central YAML config file (`schemachange-config.yml`) to define global execution rules, connections, query tags, and variables.
+* **CI/CD Native:** Written in Python, making it easy to install (`pip install schemachange`) and integrate into automated pipeline runners like GitHub Actions, GitLab CI, Azure DevOps, or Jenkins.
+* **Snowflake Query Tagging:** Automatically attaches custom `QUERY_TAG` session parameters so database administrators can track all deployment activity inside Snowflake's query history logs.
+
+# Temp
 
 ## .config\schemachange-config.yml
 
@@ -10,6 +63,24 @@ query-tag: 'SCHEMACHANGE'
 vars:
   SRC_DATABASE: "{{env_var('SNOWFLAKE_DATABASE')}}"
 ```
+
+The `.config/schemachange-config.yml` file serves as the central configuration file for **schemachange** (a Python-based Lightweight Database Change Management tool for Snowflake). It tells `schemachange` how to connect to Snowflake, how to track executed scripts, and how to resolve variables inside your migration scripts.
+
+Here is a breakdown of what each setting in your file does:
+
+### Configuration Parameters
+
+* **`config-version: 1`**
+Specifies the schema version of the configuration file itself. Version `1` is the current standard configuration schema version for `schemachange`.
+* **`create-change-history-table: true`**
+Instructs `schemachange` to automatically create the migration history table (`SCHEMACHANGE_HISTORY`) in Snowflake if it does not already exist. This table tracks every deployed script, its checksum, and execution timestamp to prevent applying the same change twice.
+* **`connection-name: default`**
+Identifies the default connection profile name used when `schemachange` connects to Snowflake. When combined with environment variables in CI/CD pipelines (like GitHub Actions), it uses standard environment variables (`SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`, `SNOWFLAKE_ACCOUNT`, etc.) under this default session.
+* **`query-tag: 'SCHEMACHANGE'`**
+Applies a Snowflake `QUERY_TAG` session parameter to every SQL query executed by `schemachange`. This allows database administrators to easily filter and audit schemachange operations inside Snowflake's `ACCOUNT_USAGE.QUERY_HISTORY` view.
+* **`vars:` / `SRC_DATABASE: "{{env_var('SNOWFLAKE_DATABASE')}}"**`
+Defines Jinja2 variables that can be used inside your SQL migration scripts (e.g., `USE DATABASE {{ vars.SRC_DATABASE }};`).
+* `env_var('SNOWFLAKE_DATABASE')` dynamically extracts the environment variable `SNOWFLAKE_DATABASE` set during execution (such as in your GitHub Actions workflow) and maps it to `SRC_DATABASE`.
 
 ## .github\workflows\snowflake-deploy.yml
 
